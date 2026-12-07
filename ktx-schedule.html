@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>KTX 환승 시간표 · 용산 ↔ 익산·삼례 / 홍성</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card-stop: #ecfdf5;
+    --border-stop: #10b981;
+    --badge-stop-bg: #059669;
+    --card-pass: #f0f9ff;
+    --border-pass: #0ea5e9;
+    --badge-pass-bg: #0284c7;
+    --text-main: #0f172a;
+    --text-sub: #475569;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--text-main);
+    line-height: 1.4;
+    padding-bottom: 44px;
+  }
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid #e2e8f0;
+    padding: 11px 14px 10px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  }
+  .header-inner {
+    max-width: 540px;
+    margin: 0 auto;
+  }
+  .title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .title-row h1 {
+    font-size: 16px;
+    font-weight: 850;
+    color: #0f172a;
+    letter-spacing: -0.35px;
+  }
+  .subtitle {
+    font-size: 11px;
+    color: #64748b;
+    font-weight: 600;
+  }
+
+  /* Direction Switcher */
+  .dir-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #e2e8f0;
+    padding: 3px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+    gap: 3px;
+  }
+  .dir-btn {
+    border: none;
+    background: transparent;
+    padding: 7px 6px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: -0.2px;
+  }
+  .dir-btn.active {
+    background: #0f172a;
+    color: #ffffff;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.22);
+  }
+
+  .filter-pills {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    scrollbar-width: none;
+  }
+  .filter-pills::-webkit-scrollbar { display: none; }
+  .pill {
+    flex: 0 0 auto;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .pill.active {
+    background: #1e293b;
+    color: #fff;
+    border-color: #1e293b;
+  }
+  .pill.stop.active { background: #059669; border-color: #059669; }
+  .pill.pass.active { background: #0284c7; border-color: #0284c7; }
+  .pill.fast.active { background: #d97706; border-color: #d97706; }
+
+  .sub-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 5px;
+    margin-top: 2px;
+  }
+  select {
+    width: 100%;
+    padding: 6px 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #f8fafc;
+    color: #1e293b;
+  }
+
+  .legend {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 14px 2px;
+    font-size: 11px;
+    color: #475569;
+    font-weight: 600;
+    max-width: 540px;
+    margin: 0 auto;
+  }
+  .legend-left {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 4px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .card {
+    border-radius: 12px;
+    padding: 11px 12px;
+    border-left: 5px solid transparent;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    border-top: 1px solid rgba(0,0,0,0.05);
+    border-right: 1px solid rgba(0,0,0,0.05);
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+  }
+  .card.is-stop {
+    background: var(--card-stop);
+    border-left-color: var(--border-stop);
+  }
+  .card.is-pass {
+    background: var(--card-pass);
+    border-left-color: var(--border-pass);
+  }
+
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 4px;
+  }
+  .train-info {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .train-no {
+    font-size: 13px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .line-tag {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: rgba(15, 23, 42, 0.08);
+    color: #334155;
+  }
+  .sdj-tag {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: #f3e8ff;
+    color: #7e22ce;
+    border: 1px solid #d8b4fe;
+  }
+  .note-tag {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: #fef3c7;
+    color: #92400e;
+  }
+  .ca-badge {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 7px;
+    border-radius: 6px;
+    color: #fff;
+    white-space: nowrap;
+  }
+  .ca-badge.stop { background: var(--badge-stop-bg); }
+  .ca-badge.pass { background: var(--badge-pass-bg); }
+
+  .timeline {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.86);
+    border-radius: 8px;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .leg {
+    display: flex;
+    flex-direction: column;
+  }
+  .leg.right { text-align: right; }
+  .leg-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: #64748b;
+  }
+  .leg-time {
+    font-size: 15px;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.3px;
+  }
+  .leg-sub {
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+  }
+
+  .transfer-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 8px;
+    border-radius: 8px;
+    min-width: 72px;
+    text-align: center;
+  }
+  .t-fast { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+  .t-mid  { background: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe; }
+  .t-long { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+  .t-none { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+
+  .transfer-title { font-size: 10px; font-weight: 700; opacity: 0.85; }
+  .transfer-min { font-size: 13px; font-weight: 900; }
+
+  /* Asan <-> Hongseong Sub-box */
+  .hs-box {
+    margin-top: 6px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #a7f3d0;
+    border-radius: 8px;
+    padding: 7px 10px;
+  }
+  .hs-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 800;
+    color: #065f46;
+    margin-bottom: 4px;
+  }
+  .hs-subnote {
+    font-size: 10px;
+    font-weight: 600;
+    color: #047857;
+  }
+  .hs-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 0;
+    border-top: 1px dashed #d1fae5;
+    font-size: 12px;
+  }
+  .hs-row:first-of-type {
+    border-top: none;
+    padding-top: 1px;
+  }
+  .hs-train {
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .hs-time {
+    font-weight: 700;
+    color: #334155;
+  }
+  .hs-diff {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 5px;
+    white-space: nowrap;
+  }
+  .hs-diff.tight {
+    background: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+  }
+  .hs-diff.ok {
+    background: #d1fae5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+  }
+  .hs-none {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #b91c1c;
+  }
+
+  .warn-bar {
+    margin-top: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #b45309;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+
+  .accordion {
+    max-width: 540px;
+    margin: 10px auto 0;
+    padding: 0 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  details {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  summary {
+    padding: 12px 14px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    background: #f8fafc;
+    color: #0f172a;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  th, td {
+    padding: 8px 8px;
+    border-top: 1px solid #e2e8f0;
+    text-align: center;
+  }
+  th { background: #f1f5f9; font-weight: 700; color: #334155; }
+  .empty-msg {
+    text-align: center;
+    padding: 30px 10px;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="title-row">
+      <h1 id="mainTitle">용산 → 익산·삼례 / 홍성행</h1>
+      <span class="subtitle">코레일 원본 시간표</span>
+    </div>
+
+    <div class="dir-switch">
+      <button class="dir-btn active" data-dir="down" id="dir-down">⬇️ 하행 (용산 출발)</button>
+      <button class="dir-btn" data-dir="up" id="dir-up">⬆️ 상행 (용산 도착)</button>
+    </div>
+
+    <div class="filter-pills">
+      <button class="pill active" data-filter="all" id="pill-all">전체</button>
+      <button class="pill stop" data-filter="stop" id="pill-stop">🟢 천안정차</button>
+      <button class="pill pass" data-filter="pass" id="pill-pass">🔵 천안통과</button>
+      <button class="pill fast" data-filter="fast" id="pill-fast">⚡ 삼례30분이내</button>
+    </div>
+
+    <div class="sub-filters">
+      <select id="sdjFilter">
+        <option value="exclude" selected>서대전: 경유 제외</option>
+        <option value="include">서대전: 경유 포함</option>
+        <option value="only">서대전: 경유만 보기</option>
+      </select>
+      <select id="dayFilter">
+        <option value="all">요일: 전체</option>
+        <option value="weekday">평일 (월~목)</option>
+        <option value="weekend">주말 (금~일)</option>
+      </select>
+      <select id="timeFilter">
+        <option value="all" id="timeOptAll">용산출발: 전체</option>
+        <option value="morning">오전 (~11:59)</option>
+        <option value="afternoon">오후 (12~17시)</option>
+        <option value="evening">저녁 (18시~)</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="legend">
+  <div class="legend-left">
+    <span id="legendStop"><i class="dot" style="background:#10b981;"></i>초록: 천안아산 정차 (+아산→홍성)</span>
+    <span><i class="dot" style="background:#0ea5e9;"></i>파랑: 천안아산 통과</span>
+  </div>
+  <span id="countLabel"></span>
+</div>
+
+<div class="container" id="listContainer"></div>
+
+<div class="accordion">
+  <details>
+    <summary id="samnyeSummary">📋 익산 → 삼례 일반열차 전체 시간표 (11편)</summary>
+    <table>
+      <thead id="samnyeHead">
+        <tr>
+          <th>열차</th>
+          <th>익산 출발</th>
+          <th>삼례 도착</th>
+          <th>소요</th>
+        </tr>
+      </thead>
+      <tbody id="samnyeTableBody"></tbody>
+    </table>
+  </details>
+  <details>
+    <summary id="hsSummary">🚆 아산 → 홍성 일반열차 전체 시간표 (19편)</summary>
+    <table id="hsHeadTable">
+      <thead id="hsHead">
+        <tr>
+          <th>열차</th>
+          <th>아산 출발</th>
+          <th>홍성 도착</th>
+          <th>운행</th>
+        </tr>
+      </thead>
+      <tbody id="hongseongTableBody"></tbody>
+    </table>
+  </details>
+</div>
+
+<script>
+const DATA = {
+  down: {
+    ktx: [{"line": "호남선", "train_no": "401", "train_type": "KTX-산천", "yongsan": "05:08", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "06:32", "ktx_dur": "1시간 24분", "note": "매일", "next_train": "ITX-마음 1521", "iksan_dep": "06:40", "samnye_arr": "06:51", "wait_min": 8, "tight_warning": "", "hs_matches": []}, {"line": "전라선", "train_no": "501", "train_type": "KTX-산천", "yongsan": "05:08", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "06:35", "ktx_dur": "1시간 27분", "note": "매일", "next_train": "ITX-마음 1521", "iksan_dep": "06:40", "samnye_arr": "06:51", "wait_min": 5, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "403", "train_type": "KTX-산천", "yongsan": "05:48", "cheonan_stop": true, "cheonan": "06:28", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "07:11", "ktx_dur": "1시간 23분", "note": "매일", "next_train": "ITX-마음 1523", "iksan_dep": "07:34", "samnye_arr": "07:45", "wait_min": 23, "tight_warning": "", "hs_matches": [{"train": "무궁화 1271", "asan_dep": "06:55", "hs_arr": "07:47", "wait_min": 27, "note": "매일"}]}, {"line": "전라선", "train_no": "503", "train_type": "KTX-산천", "yongsan": "05:48", "cheonan_stop": true, "cheonan": "06:28", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "07:14", "ktx_dur": "1시간 26분", "note": "매일", "next_train": "ITX-마음 1523", "iksan_dep": "07:34", "samnye_arr": "07:45", "wait_min": 20, "tight_warning": "", "hs_matches": [{"train": "무궁화 1271", "asan_dep": "06:55", "hs_arr": "07:47", "wait_min": 27, "note": "매일"}]}, {"line": "호남선", "train_no": "451", "train_type": "KTX", "yongsan": "06:10", "cheonan_stop": true, "cheonan": "06:50", "seodaejeon_stop": true, "seodaejeon": "07:21", "iksan": "08:18", "ktx_dur": "2시간 08분", "note": "매일", "next_train": "ITX-마음 1501", "iksan_dep": "08:38", "samnye_arr": "08:49", "wait_min": 20, "tight_warning": "", "hs_matches": [{"train": "무궁화 1271", "asan_dep": "06:55", "hs_arr": "07:47", "wait_min": 5, "note": "매일"}, {"train": "무궁화 1273", "asan_dep": "07:42", "hs_arr": "08:34", "wait_min": 52, "note": "매일"}]}, {"line": "호남선", "train_no": "405", "train_type": "KTX", "yongsan": "06:29", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "07:53", "ktx_dur": "1시간 24분", "note": "매일", "next_train": "ITX-마음 1501", "iksan_dep": "08:38", "samnye_arr": "08:49", "wait_min": 45, "tight_warning": "", "hs_matches": []}, {"line": "전라선", "train_no": "505", "train_type": "KTX", "yongsan": "06:53", "cheonan_stop": true, "cheonan": "07:34", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "08:24", "ktx_dur": "1시간 31분", "note": "매일", "next_train": "ITX-마음 1501", "iksan_dep": "08:38", "samnye_arr": "08:49", "wait_min": 14, "tight_warning": "", "hs_matches": [{"train": "무궁화 1273", "asan_dep": "07:42", "hs_arr": "08:34", "wait_min": 8, "note": "매일"}, {"train": "ITX-마음 1221", "asan_dep": "08:05", "hs_arr": "08:48", "wait_min": 31, "note": "월화수목"}]}, {"line": "호남선", "train_no": "453", "train_type": "KTX-산천", "yongsan": "07:13", "cheonan_stop": true, "cheonan": "07:53", "seodaejeon_stop": true, "seodaejeon": "08:22", "iksan": "09:21", "ktx_dur": "2시간 08분", "note": "매일", "next_train": "ITX-마음 1541", "iksan_dep": "11:32", "samnye_arr": "11:44", "wait_min": 131, "tight_warning": "", "hs_matches": [{"train": "ITX-마음 1221", "asan_dep": "08:05", "hs_arr": "08:48", "wait_min": 12, "note": "월화수목"}]}, {"line": "전라선", "train_no": "541", "train_type": "KTX-산천", "yongsan": "07:13", "cheonan_stop": true, "cheonan": "07:53", "seodaejeon_stop": true, "seodaejeon": "08:22", "iksan": "09:24", "ktx_dur": "2시간 11분", "note": "매일", "next_train": "ITX-마음 1541", "iksan_dep": "11:32", "samnye_arr": "11:44", "wait_min": 128, "tight_warning": "", "hs_matches": [{"train": "ITX-마음 1221", "asan_dep": "08:05", "hs_arr": "08:48", "wait_min": 12, "note": "월화수목"}]}, {"line": "호남선", "train_no": "407", "train_type": "KTX", "yongsan": "07:37", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "08:55", "ktx_dur": "1시간 18분", "note": "매일", "next_train": "ITX-마음 1541", "iksan_dep": "11:32", "samnye_arr": "11:44", "wait_min": 157, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "455", "train_type": "KTX-산천", "yongsan": "07:43", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": true, "seodaejeon": "08:47", "iksan": "09:46", "ktx_dur": "2시간 03분", "note": "매일", "next_train": "ITX-마음 1541", "iksan_dep": "11:32", "samnye_arr": "11:44", "wait_min": 106, "tight_warning": "", "hs_matches": []}, {"line": "전라선", "train_no": "543", "train_type": "KTX-산천", "yongsan": "07:43", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": true, "seodaejeon": "08:47", "iksan": "09:49", "ktx_dur": "2시간 06분", "note": "월화수목", "next_train": "ITX-마음 1541", "iksan_dep": "11:32", "samnye_arr": "11:44", "wait_min": 103, "tight_warning": "", "hs_matches": []}, {"line": "전라선", "train_no": "581", "train_type": "KTX-산천", "yongsan": "07:43", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": true, "seodaejeon": "08:47", "iksan": "09:49", "ktx_dur": "2시간 06분", "note": "금토일", "next_train": "ITX-마음 1541", "iksan_dep": "11:32", "samnye_arr": "11:44", "wait_min": 103, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "409", "train_type": "KTX-산천", "yongsan": "07:47", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "09:07", "ktx_dur": "1시간 20분", "note": "매일", "next_train": "ITX-마음 1541", "iksan_dep": "11:32", "samnye_arr": "11:44", "wait_min": 145, "tight_warning": "", "hs_matches": []}, {"line": "전라선", "train_no": "561", "train_type": "KTX-산천", "yongsan": "07:47", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "09:10", "ktx_dur": "1시간 23분", "note": "금토일", "next_train": "ITX-마음 1541", "iksan_dep": "11:32", "samnye_arr": "11:44", "wait_min": 142, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "411", "train_type": "KTX-산천", "yongsan": "08:20", "cheonan_stop": true, "cheonan": "08:55", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "09:34", "ktx_dur": "1시간 14분", "note": "매일", "next_train": "ITX-마음 1541", "iksan_dep": "11:32", "samnye_arr": "11:44", "wait_min": 118, "tight_warning": "", "hs_matches": [{"train": "ITX-마음 1223", "asan_dep": "10:18", "hs_arr": "11:01", "wait_min": 83, "note": "금토일"}]}, {"line": "전라선", "train_no": "563", "train_type": "KTX-산천", "yongsan": "08:20", "cheonan_stop": true, "cheonan": "08:55", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "09:37", "ktx_dur": "1시간 17분", "note": "금토일", "next_train": "ITX-마음 1541", "iksan_dep": "11:32", "samnye_arr": "11:44", "wait_min": 115, "tight_warning": "", "hs_matches": [{"train": "ITX-마음 1223", "asan_dep": "10:18", "hs_arr": "11:01", "wait_min": 83, "note": "금토일"}]}, {"line": "전라선", "train_no": "507", "train_type": "KTX", "yongsan": "08:40", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "10:04", "ktx_dur": "1시간 24분", "note": "매일", "next_train": "ITX-마음 1541", "iksan_dep": "11:32", "samnye_arr": "11:44", "wait_min": 88, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "413", "train_type": "KTX", "yongsan": "09:19", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "10:36", "ktx_dur": "1시간 17분", "note": "매일", "next_train": "ITX-마음 1541", "iksan_dep": "11:32", "samnye_arr": "11:44", "wait_min": 56, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "415", "train_type": "KTX-산천", "yongsan": "09:44", "cheonan_stop": true, "cheonan": "10:24", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "11:09", "ktx_dur": "1시간 25분", "note": "매일", "next_train": "ITX-마음 1541", "iksan_dep": "11:32", "samnye_arr": "11:44", "wait_min": 23, "tight_warning": "", "hs_matches": [{"train": "새마을 1201", "asan_dep": "10:37", "hs_arr": "11:24", "wait_min": 13, "note": "매일"}]}, {"line": "전라선", "train_no": "509", "train_type": "KTX-산천", "yongsan": "09:53", "cheonan_stop": true, "cheonan": "10:33", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "11:18", "ktx_dur": "1시간 25분", "note": "매일", "next_train": "ITX-마음 1541", "iksan_dep": "11:32", "samnye_arr": "11:44", "wait_min": 14, "tight_warning": "", "hs_matches": [{"train": "새마을 1201", "asan_dep": "10:37", "hs_arr": "11:24", "wait_min": 4, "note": "매일"}, {"train": "ITX-마음 1241", "asan_dep": "10:45", "hs_arr": "11:31", "wait_min": 12, "note": "매일"}]}, {"line": "전라선", "train_no": "9509", "train_type": "KTX-산천", "yongsan": "09:53", "cheonan_stop": true, "cheonan": "10:33", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "11:18", "ktx_dur": "1시간 25분", "note": "금토일", "next_train": "ITX-마음 1541", "iksan_dep": "11:32", "samnye_arr": "11:44", "wait_min": 14, "tight_warning": "", "hs_matches": [{"train": "새마을 1201", "asan_dep": "10:37", "hs_arr": "11:24", "wait_min": 4, "note": "매일"}, {"train": "ITX-마음 1241", "asan_dep": "10:45", "hs_arr": "11:31", "wait_min": 12, "note": "매일"}]}, {"line": "호남선", "train_no": "417", "train_type": "KTX", "yongsan": "10:03", "cheonan_stop": true, "cheonan": "10:43", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "11:28", "ktx_dur": "1시간 25분", "note": "매일", "next_train": "무궁화 1571", "iksan_dep": "13:04", "samnye_arr": "13:15", "wait_min": 96, "tight_warning": "직전 ITX-마음 1541 (11:32 출발, 4분 텀)", "hs_matches": [{"train": "ITX-마음 1241", "asan_dep": "10:45", "hs_arr": "11:31", "wait_min": 2, "note": "매일"}, {"train": "무궁화 1277", "asan_dep": "11:53", "hs_arr": "12:45", "wait_min": 70, "note": "매일"}]}, {"line": "호남선", "train_no": "419", "train_type": "KTX-산천", "yongsan": "10:40", "cheonan_stop": true, "cheonan": "11:15", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "12:00", "ktx_dur": "1시간 20분", "note": "월화수목", "next_train": "무궁화 1571", "iksan_dep": "13:04", "samnye_arr": "13:15", "wait_min": 64, "tight_warning": "", "hs_matches": [{"train": "무궁화 1277", "asan_dep": "11:53", "hs_arr": "12:45", "wait_min": 38, "note": "매일"}]}, {"line": "호남선", "train_no": "471", "train_type": "KTX-산천", "yongsan": "10:40", "cheonan_stop": true, "cheonan": "11:15", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "12:00", "ktx_dur": "1시간 20분", "note": "금토일", "next_train": "무궁화 1571", "iksan_dep": "13:04", "samnye_arr": "13:15", "wait_min": 64, "tight_warning": "", "hs_matches": [{"train": "무궁화 1277", "asan_dep": "11:53", "hs_arr": "12:45", "wait_min": 38, "note": "매일"}]}, {"line": "전라선", "train_no": "511", "train_type": "KTX", "yongsan": "10:53", "cheonan_stop": true, "cheonan": "11:33", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "12:22", "ktx_dur": "1시간 29분", "note": "매일", "next_train": "무궁화 1571", "iksan_dep": "13:04", "samnye_arr": "13:15", "wait_min": 42, "tight_warning": "", "hs_matches": [{"train": "무궁화 1277", "asan_dep": "11:53", "hs_arr": "12:45", "wait_min": 20, "note": "매일"}]}, {"line": "전라선", "train_no": "545", "train_type": "KTX", "yongsan": "12:11", "cheonan_stop": true, "cheonan": "12:53", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "13:40", "ktx_dur": "1시간 29분", "note": "매일", "next_train": "ITX-마음 1525", "iksan_dep": "13:53", "samnye_arr": "14:04", "wait_min": 13, "tight_warning": "", "hs_matches": [{"train": "ITX-마음 1243", "asan_dep": "13:23", "hs_arr": "14:09", "wait_min": 30, "note": "매일"}]}, {"line": "전라선", "train_no": "513", "train_type": "KTX", "yongsan": "12:28", "cheonan_stop": true, "cheonan": "13:08", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "13:46", "ktx_dur": "1시간 18분", "note": "매일", "next_train": "ITX-마음 1525", "iksan_dep": "13:53", "samnye_arr": "14:04", "wait_min": 7, "tight_warning": "", "hs_matches": [{"train": "ITX-마음 1243", "asan_dep": "13:23", "hs_arr": "14:09", "wait_min": 15, "note": "매일"}]}, {"line": "호남선", "train_no": "463", "train_type": "KTX-산천", "yongsan": "12:45", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "13:59", "ktx_dur": "1시간 14분", "note": "매일", "next_train": "ITX-마음 1527", "iksan_dep": "17:10", "samnye_arr": "17:21", "wait_min": 191, "tight_warning": "", "hs_matches": []}, {"line": "전라선", "train_no": "515", "train_type": "KTX-산천", "yongsan": "12:45", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "14:02", "ktx_dur": "1시간 17분", "note": "매일", "next_train": "ITX-마음 1527", "iksan_dep": "17:10", "samnye_arr": "17:21", "wait_min": 188, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "421", "train_type": "KTX", "yongsan": "12:50", "cheonan_stop": true, "cheonan": "13:30", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "14:08", "ktx_dur": "1시간 18분", "note": "매일", "next_train": "ITX-마음 1527", "iksan_dep": "17:10", "samnye_arr": "17:21", "wait_min": 182, "tight_warning": "", "hs_matches": [{"train": "새마을 1203", "asan_dep": "13:51", "hs_arr": "14:36", "wait_min": 21, "note": "매일"}]}, {"line": "전라선", "train_no": "583", "train_type": "KTX-산천", "yongsan": "13:11", "cheonan_stop": true, "cheonan": "13:51", "seodaejeon_stop": true, "seodaejeon": "14:17", "iksan": "15:16", "ktx_dur": "2시간 05분", "note": "금토일", "next_train": "ITX-마음 1527", "iksan_dep": "17:10", "samnye_arr": "17:21", "wait_min": 114, "tight_warning": "", "hs_matches": [{"train": "새마을 1203", "asan_dep": "13:51", "hs_arr": "14:36", "wait_min": 0, "note": "매일"}, {"train": "무궁화 1279", "asan_dep": "14:13", "hs_arr": "15:05", "wait_min": 22, "note": "매일"}]}, {"line": "전라선", "train_no": "517", "train_type": "KTX", "yongsan": "13:30", "cheonan_stop": true, "cheonan": "14:10", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "14:55", "ktx_dur": "1시간 25분", "note": "매일", "next_train": "ITX-마음 1527", "iksan_dep": "17:10", "samnye_arr": "17:21", "wait_min": 135, "tight_warning": "", "hs_matches": [{"train": "무궁화 1279", "asan_dep": "14:13", "hs_arr": "15:05", "wait_min": 3, "note": "매일"}, {"train": "새마을 1205", "asan_dep": "15:03", "hs_arr": "15:49", "wait_min": 53, "note": "매일"}]}, {"line": "호남선", "train_no": "423", "train_type": "KTX-산천", "yongsan": "14:08", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "15:36", "ktx_dur": "1시간 28분", "note": "매일", "next_train": "ITX-마음 1527", "iksan_dep": "17:10", "samnye_arr": "17:21", "wait_min": 94, "tight_warning": "", "hs_matches": []}, {"line": "전라선", "train_no": "519", "train_type": "KTX-산천", "yongsan": "14:08", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "15:39", "ktx_dur": "1시간 31분", "note": "매일", "next_train": "ITX-마음 1527", "iksan_dep": "17:10", "samnye_arr": "17:21", "wait_min": 91, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "457", "train_type": "KTX-산천", "yongsan": "14:38", "cheonan_stop": true, "cheonan": "15:18", "seodaejeon_stop": true, "seodaejeon": "15:50", "iksan": "16:49", "ktx_dur": "2시간 11분", "note": "매일", "next_train": "ITX-마음 1527", "iksan_dep": "17:10", "samnye_arr": "17:21", "wait_min": 21, "tight_warning": "", "hs_matches": [{"train": "무궁화 1281", "asan_dep": "15:48", "hs_arr": "16:40", "wait_min": 30, "note": "매일"}]}, {"line": "전라선", "train_no": "585", "train_type": "KTX-산천", "yongsan": "14:38", "cheonan_stop": true, "cheonan": "15:18", "seodaejeon_stop": true, "seodaejeon": "15:50", "iksan": "16:52", "ktx_dur": "2시간 14분", "note": "금토일", "next_train": "ITX-마음 1527", "iksan_dep": "17:10", "samnye_arr": "17:21", "wait_min": 18, "tight_warning": "", "hs_matches": [{"train": "무궁화 1281", "asan_dep": "15:48", "hs_arr": "16:40", "wait_min": 30, "note": "매일"}]}, {"line": "호남선", "train_no": "425", "train_type": "KTX", "yongsan": "14:48", "cheonan_stop": true, "cheonan": "15:28", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "16:11", "ktx_dur": "1시간 23분", "note": "매일", "next_train": "ITX-마음 1527", "iksan_dep": "17:10", "samnye_arr": "17:21", "wait_min": 59, "tight_warning": "", "hs_matches": [{"train": "무궁화 1281", "asan_dep": "15:48", "hs_arr": "16:40", "wait_min": 20, "note": "매일"}]}, {"line": "호남선", "train_no": "427", "train_type": "KTX", "yongsan": "15:33", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "16:57", "ktx_dur": "1시간 24분", "note": "매일", "next_train": "ITX-마음 1527", "iksan_dep": "17:10", "samnye_arr": "17:21", "wait_min": 13, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "429", "train_type": "KTX-청룡", "yongsan": "16:08", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "17:15", "ktx_dur": "1시간 07분", "note": "월화수목", "next_train": "무궁화 1573", "iksan_dep": "18:40", "samnye_arr": "18:52", "wait_min": 85, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "473", "train_type": "KTX", "yongsan": "16:08", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "17:15", "ktx_dur": "1시간 07분", "note": "금토일", "next_train": "무궁화 1573", "iksan_dep": "18:40", "samnye_arr": "18:52", "wait_min": 85, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "431", "train_type": "KTX-산천", "yongsan": "16:38", "cheonan_stop": true, "cheonan": "17:18", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "18:02", "ktx_dur": "1시간 24분", "note": "매일", "next_train": "무궁화 1573", "iksan_dep": "18:40", "samnye_arr": "18:52", "wait_min": 38, "tight_warning": "", "hs_matches": [{"train": "무궁화 1283", "asan_dep": "17:48", "hs_arr": "18:43", "wait_min": 30, "note": "매일"}]}, {"line": "전라선", "train_no": "521", "train_type": "KTX-산천", "yongsan": "16:38", "cheonan_stop": true, "cheonan": "17:18", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "18:05", "ktx_dur": "1시간 27분", "note": "매일", "next_train": "무궁화 1573", "iksan_dep": "18:40", "samnye_arr": "18:52", "wait_min": 35, "tight_warning": "", "hs_matches": [{"train": "무궁화 1283", "asan_dep": "17:48", "hs_arr": "18:43", "wait_min": 30, "note": "매일"}]}, {"line": "호남선", "train_no": "459", "train_type": "KTX-산천", "yongsan": "17:10", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": true, "seodaejeon": "18:11", "iksan": "19:09", "ktx_dur": "1시간 59분", "note": "월화수목", "next_train": "ITX-새마을 1505", "iksan_dep": "19:35", "samnye_arr": "19:45", "wait_min": 26, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "491", "train_type": "KTX", "yongsan": "17:10", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": true, "seodaejeon": "18:11", "iksan": "19:09", "ktx_dur": "1시간 59분", "note": "금토일", "next_train": "ITX-새마을 1505", "iksan_dep": "19:35", "samnye_arr": "19:45", "wait_min": 26, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "9459", "train_type": "KTX-산천", "yongsan": "17:10", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": true, "seodaejeon": "18:11", "iksan": "19:09", "ktx_dur": "1시간 59분", "note": "월화수목", "next_train": "ITX-새마을 1505", "iksan_dep": "19:35", "samnye_arr": "19:45", "wait_min": 26, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "433", "train_type": "KTX-산천", "yongsan": "17:44", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "19:03", "ktx_dur": "1시간 19분", "note": "매일", "next_train": "ITX-새마을 1505", "iksan_dep": "19:35", "samnye_arr": "19:45", "wait_min": 32, "tight_warning": "", "hs_matches": []}, {"line": "전라선", "train_no": "523", "train_type": "KTX-산천", "yongsan": "17:44", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "19:06", "ktx_dur": "1시간 22분", "note": "매일", "next_train": "ITX-새마을 1505", "iksan_dep": "19:35", "samnye_arr": "19:45", "wait_min": 29, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "465", "train_type": "KTX", "yongsan": "17:48", "cheonan_stop": true, "cheonan": "18:23", "seodaejeon_stop": true, "seodaejeon": "18:49", "iksan": "19:46", "ktx_dur": "1시간 58분", "note": "매일", "next_train": "ITX-마음 1529", "iksan_dep": "21:06", "samnye_arr": "21:16", "wait_min": 80, "tight_warning": "", "hs_matches": [{"train": "새마을 1209", "asan_dep": "19:13", "hs_arr": "20:01", "wait_min": 50, "note": "매일"}]}, {"line": "호남선", "train_no": "435", "train_type": "KTX", "yongsan": "18:31", "cheonan_stop": true, "cheonan": "19:11", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "19:56", "ktx_dur": "1시간 25분", "note": "매일", "next_train": "ITX-마음 1529", "iksan_dep": "21:06", "samnye_arr": "21:16", "wait_min": 70, "tight_warning": "", "hs_matches": [{"train": "새마을 1209", "asan_dep": "19:13", "hs_arr": "20:01", "wait_min": 2, "note": "매일"}, {"train": "ITX-마음 1245", "asan_dep": "19:35", "hs_arr": "20:20", "wait_min": 24, "note": "매일"}]}, {"line": "전라선", "train_no": "525", "train_type": "KTX-산천", "yongsan": "18:48", "cheonan_stop": true, "cheonan": "19:28", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "20:12", "ktx_dur": "1시간 24분", "note": "매일", "next_train": "ITX-마음 1529", "iksan_dep": "21:06", "samnye_arr": "21:16", "wait_min": 54, "tight_warning": "", "hs_matches": [{"train": "ITX-마음 1245", "asan_dep": "19:35", "hs_arr": "20:20", "wait_min": 7, "note": "매일"}, {"train": "무궁화 1285", "asan_dep": "19:48", "hs_arr": "20:42", "wait_min": 20, "note": "매일"}]}, {"line": "호남선", "train_no": "437", "train_type": "KTX-산천", "yongsan": "19:41", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "21:05", "ktx_dur": "1시간 24분", "note": "매일", "next_train": "무궁화 1575", "iksan_dep": "22:26", "samnye_arr": "22:37", "wait_min": 81, "tight_warning": "직전 ITX-마음 1529 (21:06 출발, 1분 텀)", "hs_matches": []}, {"line": "호남선", "train_no": "439", "train_type": "KTX-산천", "yongsan": "20:09", "cheonan_stop": true, "cheonan": "20:49", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "21:32", "ktx_dur": "1시간 23분", "note": "매일", "next_train": "무궁화 1575", "iksan_dep": "22:26", "samnye_arr": "22:37", "wait_min": 54, "tight_warning": "", "hs_matches": [{"train": "무궁화 1287", "asan_dep": "22:06", "hs_arr": "22:59", "wait_min": 77, "note": "매일"}]}, {"line": "전라선", "train_no": "527", "train_type": "KTX-산천", "yongsan": "20:09", "cheonan_stop": true, "cheonan": "20:49", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "21:35", "ktx_dur": "1시간 26분", "note": "매일", "next_train": "무궁화 1575", "iksan_dep": "22:26", "samnye_arr": "22:37", "wait_min": 51, "tight_warning": "", "hs_matches": [{"train": "무궁화 1287", "asan_dep": "22:06", "hs_arr": "22:59", "wait_min": 77, "note": "매일"}]}, {"line": "전라선", "train_no": "529", "train_type": "KTX", "yongsan": "20:33", "cheonan_stop": true, "cheonan": "21:13", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "22:03", "ktx_dur": "1시간 30분", "note": "매일", "next_train": "무궁화 1575", "iksan_dep": "22:26", "samnye_arr": "22:37", "wait_min": 23, "tight_warning": "", "hs_matches": [{"train": "무궁화 1287", "asan_dep": "22:06", "hs_arr": "22:59", "wait_min": 53, "note": "매일"}]}, {"line": "호남선", "train_no": "461", "train_type": "KTX-산천", "yongsan": "21:09", "cheonan_stop": true, "cheonan": "21:49", "seodaejeon_stop": true, "seodaejeon": "22:16", "iksan": "23:15", "ktx_dur": "2시간 06분", "note": "매일", "next_train": null, "iksan_dep": null, "samnye_arr": null, "wait_min": null, "tight_warning": "", "hs_matches": [{"train": "무궁화 1287", "asan_dep": "22:06", "hs_arr": "22:59", "wait_min": 17, "note": "매일"}]}, {"line": "호남선", "train_no": "9461", "train_type": "KTX-산천", "yongsan": "21:09", "cheonan_stop": true, "cheonan": "21:49", "seodaejeon_stop": true, "seodaejeon": "22:16", "iksan": "23:15", "ktx_dur": "2시간 06분", "note": "금토일", "next_train": null, "iksan_dep": null, "samnye_arr": null, "wait_min": null, "tight_warning": "", "hs_matches": [{"train": "무궁화 1287", "asan_dep": "22:06", "hs_arr": "22:59", "wait_min": 17, "note": "매일"}]}, {"line": "호남선", "train_no": "441", "train_type": "KTX", "yongsan": "21:18", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "22:38", "ktx_dur": "1시간 20분", "note": "매일", "next_train": null, "iksan_dep": null, "samnye_arr": null, "wait_min": null, "tight_warning": "", "hs_matches": []}, {"line": "전라선", "train_no": "531", "train_type": "KTX-산천", "yongsan": "21:48", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "22:59", "ktx_dur": "1시간 11분", "note": "매일", "next_train": null, "iksan_dep": null, "samnye_arr": null, "wait_min": null, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "443", "train_type": "KTX-산천", "yongsan": "22:23", "cheonan_stop": true, "cheonan": "23:03", "seodaejeon_stop": false, "seodaejeon": "", "iksan": "23:46", "ktx_dur": "1시간 23분", "note": "매일", "next_train": null, "iksan_dep": null, "samnye_arr": null, "wait_min": null, "tight_warning": "", "hs_matches": []}],
+    samnye: [{"train_type": "ITX-마음", "train_no": "1521", "iksan_dep": "06:40", "samnye_arr": "06:51", "note": "매일", "m_dep": 400, "m_arr": 411}, {"train_type": "ITX-마음", "train_no": "1523", "iksan_dep": "07:34", "samnye_arr": "07:45", "note": "매일", "m_dep": 454, "m_arr": 465}, {"train_type": "ITX-마음", "train_no": "1501", "iksan_dep": "08:38", "samnye_arr": "08:49", "note": "매일", "m_dep": 518, "m_arr": 529}, {"train_type": "ITX-마음", "train_no": "1541", "iksan_dep": "11:32", "samnye_arr": "11:44", "note": "매일", "m_dep": 692, "m_arr": 704}, {"train_type": "무궁화", "train_no": "1571", "iksan_dep": "13:04", "samnye_arr": "13:15", "note": "매일", "m_dep": 784, "m_arr": 795}, {"train_type": "ITX-마음", "train_no": "1525", "iksan_dep": "13:53", "samnye_arr": "14:04", "note": "매일", "m_dep": 833, "m_arr": 844}, {"train_type": "ITX-마음", "train_no": "1527", "iksan_dep": "17:10", "samnye_arr": "17:21", "note": "매일", "m_dep": 1030, "m_arr": 1041}, {"train_type": "무궁화", "train_no": "1573", "iksan_dep": "18:40", "samnye_arr": "18:52", "note": "매일", "m_dep": 1120, "m_arr": 1132}, {"train_type": "ITX-새마을", "train_no": "1505", "iksan_dep": "19:35", "samnye_arr": "19:45", "note": "매일", "m_dep": 1175, "m_arr": 1185}, {"train_type": "ITX-마음", "train_no": "1529", "iksan_dep": "21:06", "samnye_arr": "21:16", "note": "매일", "m_dep": 1266, "m_arr": 1276}, {"train_type": "무궁화", "train_no": "1575", "iksan_dep": "22:26", "samnye_arr": "22:37", "note": "매일", "m_dep": 1346, "m_arr": 1357}],
+    hs: [{"train_type": "무궁화", "train_no": "1271", "asan_dep": "06:55", "hs_arr": "07:47", "note": "매일", "m_dep": 415, "m_arr": 467}, {"train_type": "무궁화", "train_no": "1273", "asan_dep": "07:42", "hs_arr": "08:34", "note": "매일", "m_dep": 462, "m_arr": 514}, {"train_type": "ITX-마음", "train_no": "1221", "asan_dep": "08:05", "hs_arr": "08:48", "note": "월화수목", "m_dep": 485, "m_arr": 528}, {"train_type": "무궁화", "train_no": "1275", "asan_dep": "08:50", "hs_arr": "09:40", "note": "매일", "m_dep": 530, "m_arr": 580}, {"train_type": "ITX-마음", "train_no": "1223", "asan_dep": "10:18", "hs_arr": "11:01", "note": "금토일", "m_dep": 618, "m_arr": 661}, {"train_type": "새마을", "train_no": "1201", "asan_dep": "10:37", "hs_arr": "11:24", "note": "매일", "m_dep": 637, "m_arr": 684}, {"train_type": "ITX-마음", "train_no": "1241", "asan_dep": "10:45", "hs_arr": "11:31", "note": "매일", "m_dep": 645, "m_arr": 691}, {"train_type": "무궁화", "train_no": "1277", "asan_dep": "11:53", "hs_arr": "12:45", "note": "매일", "m_dep": 713, "m_arr": 765}, {"train_type": "ITX-마음", "train_no": "1243", "asan_dep": "13:23", "hs_arr": "14:09", "note": "매일", "m_dep": 803, "m_arr": 849}, {"train_type": "새마을", "train_no": "1203", "asan_dep": "13:51", "hs_arr": "14:36", "note": "매일", "m_dep": 831, "m_arr": 876}, {"train_type": "무궁화", "train_no": "1279", "asan_dep": "14:13", "hs_arr": "15:05", "note": "매일", "m_dep": 853, "m_arr": 905}, {"train_type": "새마을", "train_no": "1205", "asan_dep": "15:03", "hs_arr": "15:49", "note": "매일", "m_dep": 903, "m_arr": 949}, {"train_type": "무궁화", "train_no": "1281", "asan_dep": "15:48", "hs_arr": "16:40", "note": "매일", "m_dep": 948, "m_arr": 1000}, {"train_type": "새마을", "train_no": "1207", "asan_dep": "16:48", "hs_arr": "17:38", "note": "매일", "m_dep": 1008, "m_arr": 1058}, {"train_type": "무궁화", "train_no": "1283", "asan_dep": "17:48", "hs_arr": "18:43", "note": "매일", "m_dep": 1068, "m_arr": 1123}, {"train_type": "새마을", "train_no": "1209", "asan_dep": "19:13", "hs_arr": "20:01", "note": "매일", "m_dep": 1153, "m_arr": 1201}, {"train_type": "ITX-마음", "train_no": "1245", "asan_dep": "19:35", "hs_arr": "20:20", "note": "매일", "m_dep": 1175, "m_arr": 1220}, {"train_type": "무궁화", "train_no": "1285", "asan_dep": "19:48", "hs_arr": "20:42", "note": "매일", "m_dep": 1188, "m_arr": 1242}, {"train_type": "무궁화", "train_no": "1287", "asan_dep": "22:06", "hs_arr": "22:59", "note": "매일", "m_dep": 1326, "m_arr": 1379}]
+  },
+  up: {
+    ktx: [{"line": "호남선", "train_no": "402", "train_type": "KTX-산천", "iksan": "06:14", "cheonan_stop": true, "cheonan": "07:00", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "07:42", "ktx_dur": "1시간 28분", "note": "매일", "prev_train": null, "samnye_dep": null, "iksan_arr": null, "wait_min": null, "tight_warning": "", "hs_matches": [{"train": "ITX-마음 1242", "hs_dep": "06:00", "asan_arr": "06:45", "wait_min": 15, "note": "매일"}]}, {"line": "호남선", "train_no": "452", "train_type": "KTX-산천", "iksan": "06:25", "cheonan_stop": true, "cheonan": "07:49", "seodaejeon_stop": true, "seodaejeon": "07:24", "yongsan": "08:35", "ktx_dur": "2시간 10분", "note": "매일", "prev_train": null, "samnye_dep": null, "iksan_arr": null, "wait_min": null, "tight_warning": "", "hs_matches": [{"train": "무궁화 1272", "hs_dep": "06:47", "asan_arr": "07:39", "wait_min": 10, "note": "매일"}, {"train": "ITX-마음 1242", "hs_dep": "06:00", "asan_arr": "06:45", "wait_min": 64, "note": "매일"}]}, {"line": "호남선", "train_no": "9452", "train_type": "KTX-산천", "iksan": "06:25", "cheonan_stop": true, "cheonan": "07:49", "seodaejeon_stop": true, "seodaejeon": "07:24", "yongsan": "08:35", "ktx_dur": "2시간 10분", "note": "금토일", "prev_train": null, "samnye_dep": null, "iksan_arr": null, "wait_min": null, "tight_warning": "", "hs_matches": [{"train": "무궁화 1272", "hs_dep": "06:47", "asan_arr": "07:39", "wait_min": 10, "note": "매일"}, {"train": "ITX-마음 1242", "hs_dep": "06:00", "asan_arr": "06:45", "wait_min": 64, "note": "매일"}]}, {"line": "호남선", "train_no": "404", "train_type": "KTX-산천", "iksan": "06:45", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "08:16", "ktx_dur": "1시간 31분", "note": "매일", "prev_train": null, "samnye_dep": null, "iksan_arr": null, "wait_min": null, "tight_warning": "", "hs_matches": []}, {"line": "전라선", "train_no": "502", "train_type": "KTX-산천", "iksan": "06:45", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "08:16", "ktx_dur": "1시간 31분", "note": "매일", "prev_train": null, "samnye_dep": null, "iksan_arr": null, "wait_min": null, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "464", "train_type": "KTX", "iksan": "07:12", "cheonan_stop": true, "cheonan": "08:43", "seodaejeon_stop": true, "seodaejeon": "08:11", "yongsan": "09:27", "ktx_dur": "2시간 15분", "note": "매일", "prev_train": null, "samnye_dep": null, "iksan_arr": null, "wait_min": null, "tight_warning": "", "hs_matches": [{"train": "새마을 1202", "hs_dep": "07:24", "asan_arr": "08:14", "wait_min": 29, "note": "매일"}]}, {"line": "전라선", "train_no": "504", "train_type": "KTX", "iksan": "07:42", "cheonan_stop": true, "cheonan": "08:28", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "09:14", "ktx_dur": "1시간 32분", "note": "매일", "prev_train": null, "samnye_dep": null, "iksan_arr": null, "wait_min": null, "tight_warning": "", "hs_matches": [{"train": "새마을 1202", "hs_dep": "07:24", "asan_arr": "08:14", "wait_min": 14, "note": "매일"}]}, {"line": "호남선", "train_no": "406", "train_type": "KTX", "iksan": "08:18", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "09:46", "ktx_dur": "1시간 28분", "note": "매일", "prev_train": "ITX-마음 1522", "samnye_dep": "07:58", "iksan_arr": "08:09", "wait_min": 9, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "454", "train_type": "KTX", "iksan": "09:05", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": true, "seodaejeon": "10:04", "yongsan": "11:07", "ktx_dur": "2시간 02분", "note": "매일", "prev_train": "무궁화 1572", "samnye_dep": "08:27", "iksan_arr": "08:39", "wait_min": 26, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "408", "train_type": "KTX-산천", "iksan": "09:32", "cheonan_stop": true, "cheonan": "10:17", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "11:05", "ktx_dur": "1시간 33분", "note": "매일", "prev_train": "무궁화 1572", "samnye_dep": "08:27", "iksan_arr": "08:39", "wait_min": 53, "tight_warning": "", "hs_matches": [{"train": "무궁화 1274", "hs_dep": "08:30", "asan_arr": "09:23", "wait_min": 54, "note": "매일"}]}, {"line": "전라선", "train_no": "506", "train_type": "KTX-산천", "iksan": "09:32", "cheonan_stop": true, "cheonan": "10:17", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "11:05", "ktx_dur": "1시간 33분", "note": "매일", "prev_train": "무궁화 1572", "samnye_dep": "08:27", "iksan_arr": "08:39", "wait_min": 53, "tight_warning": "", "hs_matches": [{"train": "무궁화 1274", "hs_dep": "08:30", "asan_arr": "09:23", "wait_min": 54, "note": "매일"}]}, {"line": "호남선", "train_no": "410", "train_type": "KTX-산천", "iksan": "10:21", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "11:41", "ktx_dur": "1시간 20분", "note": "매일", "prev_train": "무궁화 1572", "samnye_dep": "08:27", "iksan_arr": "08:39", "wait_min": 102, "tight_warning": "", "hs_matches": []}, {"line": "전라선", "train_no": "508", "train_type": "KTX-산천", "iksan": "10:21", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "11:41", "ktx_dur": "1시간 20분", "note": "매일", "prev_train": "무궁화 1572", "samnye_dep": "08:27", "iksan_arr": "08:39", "wait_min": 102, "tight_warning": "", "hs_matches": []}, {"line": "전라선", "train_no": "582", "train_type": "KTX-산천", "iksan": "10:30", "cheonan_stop": true, "cheonan": "11:54", "seodaejeon_stop": true, "seodaejeon": "11:29", "yongsan": "12:36", "ktx_dur": "2시간 06분", "note": "금토일", "prev_train": "무궁화 1572", "samnye_dep": "08:27", "iksan_arr": "08:39", "wait_min": 111, "tight_warning": "", "hs_matches": [{"train": "무궁화 1276", "hs_dep": "10:24", "asan_arr": "11:20", "wait_min": 34, "note": "매일"}]}, {"line": "호남선", "train_no": "412", "train_type": "KTX", "iksan": "10:56", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "12:23", "ktx_dur": "1시간 27분", "note": "매일", "prev_train": "무궁화 1572", "samnye_dep": "08:27", "iksan_arr": "08:39", "wait_min": 137, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "414", "train_type": "KTX", "iksan": "11:36", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "12:57", "ktx_dur": "1시간 21분", "note": "매일", "prev_train": "무궁화 1572", "samnye_dep": "08:27", "iksan_arr": "08:39", "wait_min": 177, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "416", "train_type": "KTX-산천", "iksan": "11:58", "cheonan_stop": true, "cheonan": "12:44", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "13:29", "ktx_dur": "1시간 31분", "note": "매일", "prev_train": "ITX-마음 1524", "samnye_dep": "11:38", "iksan_arr": "11:48", "wait_min": 10, "tight_warning": "", "hs_matches": [{"train": "새마을 1206", "hs_dep": "11:13", "asan_arr": "11:57", "wait_min": 47, "note": "매일"}]}, {"line": "전라선", "train_no": "510", "train_type": "KTX-산천", "iksan": "11:58", "cheonan_stop": true, "cheonan": "12:44", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "13:29", "ktx_dur": "1시간 31분", "note": "매일", "prev_train": "ITX-마음 1524", "samnye_dep": "11:38", "iksan_arr": "11:48", "wait_min": 10, "tight_warning": "", "hs_matches": [{"train": "새마을 1206", "hs_dep": "11:13", "asan_arr": "11:57", "wait_min": 47, "note": "매일"}]}, {"line": "호남선", "train_no": "418", "train_type": "KTX", "iksan": "12:12", "cheonan_stop": true, "cheonan": "12:57", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "13:41", "ktx_dur": "1시간 29분", "note": "매일", "prev_train": "ITX-마음 1524", "samnye_dep": "11:38", "iksan_arr": "11:48", "wait_min": 24, "tight_warning": "", "hs_matches": [{"train": "ITX-마음 1244", "hs_dep": "12:12", "asan_arr": "12:57", "wait_min": 0, "note": "매일"}, {"train": "새마을 1206", "hs_dep": "11:13", "asan_arr": "11:57", "wait_min": 60, "note": "매일"}]}, {"line": "호남선", "train_no": "456", "train_type": "KTX-산천", "iksan": "13:00", "cheonan_stop": true, "cheonan": "14:31", "seodaejeon_stop": true, "seodaejeon": "13:59", "yongsan": "15:17", "ktx_dur": "2시간 17분", "note": "매일", "prev_train": "ITX-마음 1524", "samnye_dep": "11:38", "iksan_arr": "11:48", "wait_min": 72, "tight_warning": "", "hs_matches": [{"train": "무궁화 1278", "hs_dep": "13:28", "asan_arr": "14:19", "wait_min": 12, "note": "매일"}]}, {"line": "전라선", "train_no": "584", "train_type": "KTX-산천", "iksan": "13:00", "cheonan_stop": true, "cheonan": "14:31", "seodaejeon_stop": true, "seodaejeon": "13:59", "yongsan": "15:17", "ktx_dur": "2시간 17분", "note": "금토일", "prev_train": "ITX-마음 1524", "samnye_dep": "11:38", "iksan_arr": "11:48", "wait_min": 72, "tight_warning": "", "hs_matches": [{"train": "무궁화 1278", "hs_dep": "13:28", "asan_arr": "14:19", "wait_min": 12, "note": "매일"}]}, {"line": "전라선", "train_no": "512", "train_type": "KTX", "iksan": "13:34", "cheonan_stop": true, "cheonan": "14:26", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "15:03", "ktx_dur": "1시간 29분", "note": "매일", "prev_train": "ITX-마음 1524", "samnye_dep": "11:38", "iksan_arr": "11:48", "wait_min": 106, "tight_warning": "", "hs_matches": [{"train": "무궁화 1278", "hs_dep": "13:28", "asan_arr": "14:19", "wait_min": 7, "note": "매일"}, {"train": "ITX-마음 1244", "hs_dep": "12:12", "asan_arr": "12:57", "wait_min": 89, "note": "매일"}]}, {"line": "전라선", "train_no": "514", "train_type": "KTX", "iksan": "14:06", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "15:25", "ktx_dur": "1시간 19분", "note": "매일", "prev_train": "ITX-마음 1542", "samnye_dep": "13:48", "iksan_arr": "14:00", "wait_min": 6, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "420", "train_type": "KTX-산천", "iksan": "14:23", "cheonan_stop": true, "cheonan": "15:15", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "15:52", "ktx_dur": "1시간 29분", "note": "매일", "prev_train": "ITX-마음 1542", "samnye_dep": "13:48", "iksan_arr": "14:00", "wait_min": 23, "tight_warning": "", "hs_matches": [{"train": "무궁화 1280", "hs_dep": "14:09", "asan_arr": "15:02", "wait_min": 13, "note": "매일"}]}, {"line": "전라선", "train_no": "516", "train_type": "KTX-산천", "iksan": "14:23", "cheonan_stop": true, "cheonan": "15:15", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "15:52", "ktx_dur": "1시간 29분", "note": "매일", "prev_train": "ITX-마음 1542", "samnye_dep": "13:48", "iksan_arr": "14:00", "wait_min": 23, "tight_warning": "", "hs_matches": [{"train": "무궁화 1280", "hs_dep": "14:09", "asan_arr": "15:02", "wait_min": 13, "note": "매일"}]}, {"line": "호남선", "train_no": "422", "train_type": "KTX", "iksan": "14:41", "cheonan_stop": true, "cheonan": "15:19", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "16:05", "ktx_dur": "1시간 24분", "note": "매일", "prev_train": "ITX-마음 1542", "samnye_dep": "13:48", "iksan_arr": "14:00", "wait_min": 41, "tight_warning": "", "hs_matches": [{"train": "무궁화 1280", "hs_dep": "14:09", "asan_arr": "15:02", "wait_min": 17, "note": "매일"}]}, {"line": "호남선", "train_no": "424", "train_type": "KTX-산천", "iksan": "15:07", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "16:26", "ktx_dur": "1시간 19분", "note": "매일", "prev_train": "ITX-마음 1542", "samnye_dep": "13:48", "iksan_arr": "14:00", "wait_min": 67, "tight_warning": "", "hs_matches": []}, {"line": "전라선", "train_no": "518", "train_type": "KTX-산천", "iksan": "15:07", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "16:26", "ktx_dur": "1시간 19분", "note": "월화수목", "prev_train": "ITX-마음 1542", "samnye_dep": "13:48", "iksan_arr": "14:00", "wait_min": 67, "tight_warning": "", "hs_matches": []}, {"line": "전라선", "train_no": "562", "train_type": "KTX-산천", "iksan": "15:07", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "16:26", "ktx_dur": "1시간 19분", "note": "금토일", "prev_train": "ITX-마음 1542", "samnye_dep": "13:48", "iksan_arr": "14:00", "wait_min": 67, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "426", "train_type": "KTX-산천", "iksan": "15:41", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "17:03", "ktx_dur": "1시간 22분", "note": "매일", "prev_train": "ITX-마음 1542", "samnye_dep": "13:48", "iksan_arr": "14:00", "wait_min": 101, "tight_warning": "", "hs_matches": []}, {"line": "전라선", "train_no": "520", "train_type": "KTX-산천", "iksan": "15:41", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "17:03", "ktx_dur": "1시간 22분", "note": "매일", "prev_train": "ITX-마음 1542", "samnye_dep": "13:48", "iksan_arr": "14:00", "wait_min": 101, "tight_warning": "", "hs_matches": []}, {"line": "전라선", "train_no": "542", "train_type": "KTX", "iksan": "15:54", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "17:22", "ktx_dur": "1시간 28분", "note": "매일", "prev_train": "ITX-마음 1542", "samnye_dep": "13:48", "iksan_arr": "14:00", "wait_min": 114, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "428", "train_type": "KTX-산천", "iksan": "16:27", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "17:41", "ktx_dur": "1시간 14분", "note": "월화수목", "prev_train": "ITX-새마을 1504", "samnye_dep": "15:53", "iksan_arr": "16:06", "wait_min": 21, "tight_warning": "", "hs_matches": []}, {"line": "전라선", "train_no": "522", "train_type": "KTX", "iksan": "16:34", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "18:03", "ktx_dur": "1시간 29분", "note": "매일", "prev_train": "ITX-새마을 1504", "samnye_dep": "15:53", "iksan_arr": "16:06", "wait_min": 28, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "430", "train_type": "KTX", "iksan": "16:53", "cheonan_stop": true, "cheonan": "17:39", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "18:18", "ktx_dur": "1시간 25분", "note": "매일", "prev_train": "ITX-새마을 1504", "samnye_dep": "15:53", "iksan_arr": "16:06", "wait_min": 47, "tight_warning": "", "hs_matches": [{"train": "무궁화 1282", "hs_dep": "16:39", "asan_arr": "17:34", "wait_min": 5, "note": "매일"}, {"train": "새마을 1208", "hs_dep": "15:49", "asan_arr": "16:32", "wait_min": 67, "note": "매일"}]}, {"line": "전라선", "train_no": "524", "train_type": "KTX", "iksan": "17:21", "cheonan_stop": true, "cheonan": "18:12", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "18:51", "ktx_dur": "1시간 30분", "note": "매일", "prev_train": "ITX-새마을 1504", "samnye_dep": "15:53", "iksan_arr": "16:06", "wait_min": 75, "tight_warning": "", "hs_matches": [{"train": "무궁화 1282", "hs_dep": "16:39", "asan_arr": "17:34", "wait_min": 38, "note": "매일"}]}, {"line": "호남선", "train_no": "458", "train_type": "KTX-산천", "iksan": "18:06", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": true, "seodaejeon": "19:07", "yongsan": "20:18", "ktx_dur": "2시간 12분", "note": "매일", "prev_train": "ITX-새마을 1504", "samnye_dep": "15:53", "iksan_arr": "16:06", "wait_min": 120, "tight_warning": "", "hs_matches": []}, {"line": "전라선", "train_no": "586", "train_type": "KTX-산천", "iksan": "18:06", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": true, "seodaejeon": "19:07", "yongsan": "20:18", "ktx_dur": "2시간 12분", "note": "금토일", "prev_train": "ITX-새마을 1504", "samnye_dep": "15:53", "iksan_arr": "16:06", "wait_min": 120, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "466", "train_type": "KTX-산천", "iksan": "18:17", "cheonan_stop": true, "cheonan": "18:55", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "19:36", "ktx_dur": "1시간 19분", "note": "매일", "prev_train": "ITX-새마을 1504", "samnye_dep": "15:53", "iksan_arr": "16:06", "wait_min": 131, "tight_warning": "", "hs_matches": [{"train": "무궁화 1282", "hs_dep": "16:39", "asan_arr": "17:34", "wait_min": 81, "note": "매일"}]}, {"line": "전라선", "train_no": "526", "train_type": "KTX-산천", "iksan": "18:17", "cheonan_stop": true, "cheonan": "18:55", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "19:36", "ktx_dur": "1시간 19분", "note": "매일", "prev_train": "ITX-새마을 1504", "samnye_dep": "15:53", "iksan_arr": "16:06", "wait_min": 131, "tight_warning": "", "hs_matches": [{"train": "무궁화 1282", "hs_dep": "16:39", "asan_arr": "17:34", "wait_min": 81, "note": "매일"}]}, {"line": "호남선", "train_no": "460", "train_type": "KTX-산천", "iksan": "18:26", "cheonan_stop": true, "cheonan": "19:59", "seodaejeon_stop": true, "seodaejeon": "19:26", "yongsan": "20:42", "ktx_dur": "2시간 16분", "note": "월화수목", "prev_train": "ITX-새마을 1504", "samnye_dep": "15:53", "iksan_arr": "16:06", "wait_min": 140, "tight_warning": "", "hs_matches": [{"train": "무궁화 1284", "hs_dep": "18:29", "asan_arr": "19:21", "wait_min": 38, "note": "매일"}]}, {"line": "호남선", "train_no": "492", "train_type": "KTX-산천", "iksan": "18:26", "cheonan_stop": true, "cheonan": "19:59", "seodaejeon_stop": true, "seodaejeon": "19:26", "yongsan": "20:42", "ktx_dur": "2시간 16분", "note": "금토일", "prev_train": "ITX-새마을 1504", "samnye_dep": "15:53", "iksan_arr": "16:06", "wait_min": 140, "tight_warning": "", "hs_matches": [{"train": "무궁화 1284", "hs_dep": "18:29", "asan_arr": "19:21", "wait_min": 38, "note": "매일"}]}, {"line": "전라선", "train_no": "588", "train_type": "KTX-산천", "iksan": "18:26", "cheonan_stop": true, "cheonan": "19:59", "seodaejeon_stop": true, "seodaejeon": "19:26", "yongsan": "20:42", "ktx_dur": "2시간 16분", "note": "금토일", "prev_train": "ITX-새마을 1504", "samnye_dep": "15:53", "iksan_arr": "16:06", "wait_min": 140, "tight_warning": "", "hs_matches": [{"train": "무궁화 1284", "hs_dep": "18:29", "asan_arr": "19:21", "wait_min": 38, "note": "매일"}]}, {"line": "전라선", "train_no": "564", "train_type": "KTX-산천", "iksan": "18:32", "cheonan_stop": true, "cheonan": "19:16", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "19:56", "ktx_dur": "1시간 24분", "note": "금토일", "prev_train": "ITX-새마을 1504", "samnye_dep": "15:53", "iksan_arr": "16:06", "wait_min": 146, "tight_warning": "", "hs_matches": [{"train": "무궁화 1282", "hs_dep": "16:39", "asan_arr": "17:34", "wait_min": 102, "note": "매일"}]}, {"line": "호남선", "train_no": "432", "train_type": "KTX-청룡", "iksan": "18:56", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "20:08", "ktx_dur": "1시간 12분", "note": "월화수목", "prev_train": "ITX-새마을 1504", "samnye_dep": "15:53", "iksan_arr": "16:06", "wait_min": 170, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "472", "train_type": "KTX", "iksan": "18:56", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "20:08", "ktx_dur": "1시간 12분", "note": "금토일", "prev_train": "ITX-새마을 1504", "samnye_dep": "15:53", "iksan_arr": "16:06", "wait_min": 170, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "434", "train_type": "KTX", "iksan": "19:19", "cheonan_stop": true, "cheonan": "20:04", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "20:46", "ktx_dur": "1시간 27분", "note": "매일", "prev_train": "ITX-새마을 1504", "samnye_dep": "15:53", "iksan_arr": "16:06", "wait_min": 193, "tight_warning": "", "hs_matches": [{"train": "무궁화 1284", "hs_dep": "18:29", "asan_arr": "19:21", "wait_min": 43, "note": "매일"}]}, {"line": "전라선", "train_no": "528", "train_type": "KTX", "iksan": "19:45", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "21:15", "ktx_dur": "1시간 30분", "note": "매일", "prev_train": "ITX-마음 1526", "samnye_dep": "19:25", "iksan_arr": "19:36", "wait_min": 9, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "436", "train_type": "KTX", "iksan": "20:03", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "21:18", "ktx_dur": "1시간 15분", "note": "매일", "prev_train": "ITX-마음 1526", "samnye_dep": "19:25", "iksan_arr": "19:36", "wait_min": 27, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "462", "train_type": "KTX", "iksan": "20:34", "cheonan_stop": true, "cheonan": "21:59", "seodaejeon_stop": true, "seodaejeon": "21:34", "yongsan": "22:41", "ktx_dur": "2시간 07분", "note": "매일", "prev_train": "무궁화 1576", "samnye_dep": "20:12", "iksan_arr": "20:24", "wait_min": 10, "tight_warning": "", "hs_matches": [{"train": "새마을 1210", "hs_dep": "20:43", "asan_arr": "21:27", "wait_min": 32, "note": "매일"}]}, {"line": "호남선", "train_no": "474", "train_type": "KTX-산천", "iksan": "20:34", "cheonan_stop": true, "cheonan": "21:12", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "21:54", "ktx_dur": "1시간 20분", "note": "금토일", "prev_train": "무궁화 1576", "samnye_dep": "20:12", "iksan_arr": "20:24", "wait_min": 10, "tight_warning": "", "hs_matches": [{"train": "무궁화 1286", "hs_dep": "19:43", "asan_arr": "20:35", "wait_min": 37, "note": "매일"}]}, {"line": "호남선", "train_no": "438", "train_type": "KTX-산천", "iksan": "21:06", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "22:36", "ktx_dur": "1시간 30분", "note": "매일", "prev_train": "무궁화 1576", "samnye_dep": "20:12", "iksan_arr": "20:24", "wait_min": 42, "tight_warning": "", "hs_matches": []}, {"line": "전라선", "train_no": "530", "train_type": "KTX-산천", "iksan": "21:06", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "22:36", "ktx_dur": "1시간 30분", "note": "매일", "prev_train": "무궁화 1576", "samnye_dep": "20:12", "iksan_arr": "20:24", "wait_min": 42, "tight_warning": "", "hs_matches": []}, {"line": "호남선", "train_no": "440", "train_type": "KTX-산천", "iksan": "21:27", "cheonan_stop": true, "cheonan": "22:12", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "22:54", "ktx_dur": "1시간 27분", "note": "월화수목", "prev_train": "무궁화 1576", "samnye_dep": "20:12", "iksan_arr": "20:24", "wait_min": 63, "tight_warning": "직후 ITX-마음 1506 (익산 21:25 도착, 2분 텀)", "hs_matches": [{"train": "새마을 1210", "hs_dep": "20:43", "asan_arr": "21:27", "wait_min": 45, "note": "매일"}]}, {"line": "호남선", "train_no": "450", "train_type": "KTX", "iksan": "21:27", "cheonan_stop": true, "cheonan": "22:12", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "22:54", "ktx_dur": "1시간 27분", "note": "금토일", "prev_train": "무궁화 1576", "samnye_dep": "20:12", "iksan_arr": "20:24", "wait_min": 63, "tight_warning": "직후 ITX-마음 1506 (익산 21:25 도착, 2분 텀)", "hs_matches": [{"train": "새마을 1210", "hs_dep": "20:43", "asan_arr": "21:27", "wait_min": 45, "note": "매일"}]}, {"line": "호남선", "train_no": "9440", "train_type": "KTX-산천", "iksan": "21:27", "cheonan_stop": true, "cheonan": "22:12", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "22:54", "ktx_dur": "1시간 27분", "note": "월화수목", "prev_train": "무궁화 1576", "samnye_dep": "20:12", "iksan_arr": "20:24", "wait_min": 63, "tight_warning": "직후 ITX-마음 1506 (익산 21:25 도착, 2분 텀)", "hs_matches": [{"train": "새마을 1210", "hs_dep": "20:43", "asan_arr": "21:27", "wait_min": 45, "note": "매일"}]}, {"line": "호남선", "train_no": "442", "train_type": "KTX-산천", "iksan": "22:04", "cheonan_stop": true, "cheonan": "22:49", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "23:31", "ktx_dur": "1시간 27분", "note": "매일", "prev_train": "ITX-마음 1506", "samnye_dep": "21:13", "iksan_arr": "21:25", "wait_min": 39, "tight_warning": "", "hs_matches": [{"train": "무궁화 1288", "hs_dep": "21:42", "asan_arr": "22:35", "wait_min": 14, "note": "매일"}]}, {"line": "전라선", "train_no": "532", "train_type": "KTX-산천", "iksan": "22:04", "cheonan_stop": true, "cheonan": "22:49", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "23:31", "ktx_dur": "1시간 27분", "note": "매일", "prev_train": "ITX-마음 1506", "samnye_dep": "21:13", "iksan_arr": "21:25", "wait_min": 39, "tight_warning": "", "hs_matches": [{"train": "무궁화 1288", "hs_dep": "21:42", "asan_arr": "22:35", "wait_min": 14, "note": "매일"}]}, {"line": "호남선", "train_no": "444", "train_type": "KTX", "iksan": "23:01", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "00:19", "ktx_dur": "1시간 18분", "note": "매일", "prev_train": "ITX-마음 1506", "samnye_dep": "21:13", "iksan_arr": "21:25", "wait_min": 96, "tight_warning": "직후 ITX-마음 1528 (익산 23:00 도착, 1분 텀)", "hs_matches": []}, {"line": "전라선", "train_no": "534", "train_type": "KTX-산천", "iksan": "23:27", "cheonan_stop": false, "cheonan": "무정차", "seodaejeon_stop": false, "seodaejeon": "", "yongsan": "00:46", "ktx_dur": "1시간 19분", "note": "매일", "prev_train": "ITX-마음 1528", "samnye_dep": "22:50", "iksan_arr": "23:00", "wait_min": 27, "tight_warning": "", "hs_matches": []}],
+    samnye: [{"train_type": "ITX-마음", "train_no": "1522", "samnye_dep": "07:58", "iksan_arr": "08:09", "note": "매일", "m_dep": 478, "m_arr": 489}, {"train_type": "무궁화", "train_no": "1572", "samnye_dep": "08:27", "iksan_arr": "08:39", "note": "매일", "m_dep": 507, "m_arr": 519}, {"train_type": "ITX-마음", "train_no": "1524", "samnye_dep": "11:38", "iksan_arr": "11:48", "note": "매일", "m_dep": 698, "m_arr": 708}, {"train_type": "ITX-마음", "train_no": "1542", "samnye_dep": "13:48", "iksan_arr": "14:00", "note": "매일", "m_dep": 828, "m_arr": 840}, {"train_type": "ITX-새마을", "train_no": "1504", "samnye_dep": "15:53", "iksan_arr": "16:06", "note": "매일", "m_dep": 953, "m_arr": 966}, {"train_type": "ITX-마음", "train_no": "1526", "samnye_dep": "19:25", "iksan_arr": "19:36", "note": "매일", "m_dep": 1165, "m_arr": 1176}, {"train_type": "무궁화", "train_no": "1576", "samnye_dep": "20:12", "iksan_arr": "20:24", "note": "매일", "m_dep": 1212, "m_arr": 1224}, {"train_type": "ITX-마음", "train_no": "1506", "samnye_dep": "21:13", "iksan_arr": "21:25", "note": "매일", "m_dep": 1273, "m_arr": 1285}, {"train_type": "ITX-마음", "train_no": "1528", "samnye_dep": "22:50", "iksan_arr": "23:00", "note": "매일", "m_dep": 1370, "m_arr": 1380}],
+    hs: [{"train_type": "ITX-마음", "train_no": "1242", "hs_dep": "06:00", "asan_arr": "06:45", "note": "매일", "m_dep": 360, "m_arr": 405}, {"train_type": "무궁화", "train_no": "1272", "hs_dep": "06:47", "asan_arr": "07:39", "note": "매일", "m_dep": 407, "m_arr": 459}, {"train_type": "새마을", "train_no": "1202", "hs_dep": "07:24", "asan_arr": "08:14", "note": "매일", "m_dep": 444, "m_arr": 494}, {"train_type": "무궁화", "train_no": "1274", "hs_dep": "08:30", "asan_arr": "09:23", "note": "매일", "m_dep": 510, "m_arr": 563}, {"train_type": "새마을", "train_no": "1204", "hs_dep": "09:34", "asan_arr": "10:25", "note": "매일", "m_dep": 574, "m_arr": 625}, {"train_type": "무궁화", "train_no": "1276", "hs_dep": "10:24", "asan_arr": "11:20", "note": "매일", "m_dep": 624, "m_arr": 680}, {"train_type": "새마을", "train_no": "1206", "hs_dep": "11:13", "asan_arr": "11:57", "note": "매일", "m_dep": 673, "m_arr": 717}, {"train_type": "ITX-마음", "train_no": "1244", "hs_dep": "12:12", "asan_arr": "12:57", "note": "매일", "m_dep": 732, "m_arr": 777}, {"train_type": "무궁화", "train_no": "1278", "hs_dep": "13:28", "asan_arr": "14:19", "note": "매일", "m_dep": 808, "m_arr": 859}, {"train_type": "무궁화", "train_no": "1280", "hs_dep": "14:09", "asan_arr": "15:02", "note": "매일", "m_dep": 849, "m_arr": 902}, {"train_type": "ITX-마음", "train_no": "1246", "hs_dep": "15:20(예상)", "asan_arr": "16:05", "note": "매일", "m_dep": 920, "m_arr": 965}, {"train_type": "새마을", "train_no": "1208", "hs_dep": "15:49", "asan_arr": "16:32", "note": "매일", "m_dep": 949, "m_arr": 992}, {"train_type": "무궁화", "train_no": "1282", "hs_dep": "16:39", "asan_arr": "17:34", "note": "매일", "m_dep": 999, "m_arr": 1054}, {"train_type": "무궁화", "train_no": "1284", "hs_dep": "18:29", "asan_arr": "19:21", "note": "매일", "m_dep": 1109, "m_arr": 1161}, {"train_type": "ITX-마음", "train_no": "1222", "hs_dep": "19:37", "asan_arr": "20:15", "note": "매일", "m_dep": 1177, "m_arr": 1215}, {"train_type": "무궁화", "train_no": "1286", "hs_dep": "19:43", "asan_arr": "20:35", "note": "매일", "m_dep": 1183, "m_arr": 1235}, {"train_type": "새마을", "train_no": "1210", "hs_dep": "20:43", "asan_arr": "21:27", "note": "매일", "m_dep": 1243, "m_arr": 1287}, {"train_type": "무궁화", "train_no": "1288", "hs_dep": "21:42", "asan_arr": "22:35", "note": "매일", "m_dep": 1302, "m_arr": 1355}]
+  }
+};
+
+let currentDir = 'down';
+let currentFilter = 'all';
+
+function updateDirectionUI() {
+  const isDown = currentDir === 'down';
+  document.getElementById('mainTitle').textContent = isDown
+    ? '용산 → 익산·삼례 / 홍성행'
+    : '삼례·익산 / 홍성 → 용산행';
+  document.title = isDown
+    ? '용산 → 익산·삼례 / 홍성행 KTX 환승 시간표'
+    : '삼례·익산 / 홍성 → 용산행 KTX 환승 시간표';
+
+  document.getElementById('timeOptAll').textContent = isDown ? '용산출발: 전체' : '익산출발: 전체';
+  document.getElementById('legendStop').innerHTML = isDown
+    ? '<i class="dot" style="background:#10b981;"></i>초록: 천안아산 정차 (+아산→홍성)'
+    : '<i class="dot" style="background:#10b981;"></i>초록: 천안아산 정차 (+홍성→아산)';
+
+  // Update Accordion Tables
+  const samnyeList = DATA[currentDir].samnye;
+  const hsList = DATA[currentDir].hs;
+
+  document.getElementById('samnyeSummary').textContent = isDown
+    ? `📋 익산 → 삼례 일반열차 전체 시간표 (${samnyeList.length}편)`
+    : `📋 삼례 → 익산 일반열차 전체 시간표 (${samnyeList.length}편)`;
+
+  document.getElementById('samnyeHead').innerHTML = isDown
+    ? '<tr><th>열차</th><th>익산 출발</th><th>삼례 도착</th><th>소요</th></tr>'
+    : '<tr><th>열차</th><th>삼례 출발</th><th>익산 도착</th><th>소요</th></tr>';
+
+  document.getElementById('samnyeTableBody').innerHTML = samnyeList.map(s => `
+    <tr>
+      <td><strong>${s.train_type} ${s.train_no}</strong></td>
+      <td>${isDown ? s.iksan_dep : s.samnye_dep}</td>
+      <td><strong>${isDown ? s.samnye_arr : s.iksan_arr}</strong></td>
+      <td>${s.m_arr - s.m_dep}분</td>
+    </tr>
+  `).join('');
+
+  document.getElementById('hsSummary').textContent = isDown
+    ? `🚆 아산 → 홍성 일반열차 전체 시간표 (${hsList.length}편)`
+    : `🚆 홍성 → 아산 일반열차 전체 시간표 (${hsList.length}편)`;
+
+  document.getElementById('hsHead').innerHTML = isDown
+    ? '<tr><th>열차</th><th>아산 출발</th><th>홍성 도착</th><th>운행</th></tr>'
+    : '<tr><th>열차</th><th>홍성 출발</th><th>아산 도착</th><th>운행</th></tr>';
+
+  document.getElementById('hongseongTableBody').innerHTML = hsList.map(h => `
+    <tr>
+      <td><strong>${h.train_type} ${h.train_no}</strong></td>
+      <td>${isDown ? h.asan_dep : h.hs_dep}</td>
+      <td><strong>${isDown ? h.hs_arr : h.asan_arr}</strong></td>
+      <td>${h.note}</td>
+    </tr>
+  `).join('');
+}
+
+function renderCards() {
+  const isDown = currentDir === 'down';
+  const ktxList = DATA[currentDir].ktx;
+  const sdjVal = document.getElementById('sdjFilter').value;
+  const dayVal = document.getElementById('dayFilter').value;
+  const timeVal = document.getElementById('timeFilter').value;
+  const container = document.getElementById('listContainer');
+
+  const baseFiltered = ktxList.filter(item => {
+    if (sdjVal === 'exclude' && item.seodaejeon_stop) return false;
+    if (sdjVal === 'only' && !item.seodaejeon_stop) return false;
+
+    if (dayVal === 'weekday' && item.note === '금토일') return false;
+    if (dayVal === 'weekend' && item.note === '월화수목') return false;
+
+    const baseTime = isDown ? item.yongsan : item.iksan;
+    const hour = parseInt(baseTime.split(':')[0], 10);
+    if (timeVal === 'morning' && hour >= 12) return false;
+    if (timeVal === 'afternoon' && (hour < 12 || hour >= 18)) return false;
+    if (timeVal === 'evening' && hour < 18) return false;
+
+    return true;
+  });
+
+  document.getElementById('pill-all').textContent = `전체 (${baseFiltered.length})`;
+  document.getElementById('pill-stop').textContent = `🟢 천안정차 (${baseFiltered.filter(i => i.cheonan_stop).length})`;
+  document.getElementById('pill-pass').textContent = `🔵 천안통과 (${baseFiltered.filter(i => !i.cheonan_stop).length})`;
+  document.getElementById('pill-fast').textContent = `⚡ 삼례30분이내 (${baseFiltered.filter(i => i.wait_min !== null && i.wait_min <= 30).length})`;
+
+  const filtered = baseFiltered.filter(item => {
+    if (currentFilter === 'stop' && !item.cheonan_stop) return false;
+    if (currentFilter === 'pass' && item.cheonan_stop) return false;
+    if (currentFilter === 'fast' && (item.wait_min === null || item.wait_min > 30)) return false;
+    return true;
+  });
+
+  document.getElementById('countLabel').textContent = `조회 ${filtered.length}편`;
+
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="empty-msg">조건에 맞는 열차가 없습니다.</div>';
+    return;
+  }
+
+  container.innerHTML = filtered.map(item => {
+    const cardClass = item.cheonan_stop ? 'is-stop' : 'is-pass';
+    const badgeClass = item.cheonan_stop ? 'stop' : 'pass';
+    const badgeText = item.cheonan_stop ? `🟢 천안아산 ${item.cheonan}` : '🔵 천안아산 통과';
+
+    let tClass = 't-none';
+    let tTitle = '삼례연계';
+    let tMin = isDown ? '막차종료' : '첫차이전';
+    if (item.wait_min !== null) {
+      tTitle = '익산대기';
+      tMin = `${item.wait_min}분`;
+      if (item.wait_min <= 30) tClass = 't-fast';
+      else if (item.wait_min <= 60) tClass = 't-mid';
+      else tClass = 't-long';
+    }
+
+    let timelineHtml = '';
+    if (isDown) {
+      const rightHtml = item.next_train
+        ? `<div class="leg right">
+             <span class="leg-label">${item.next_train}</span>
+             <span class="leg-time">${item.iksan_dep}→${item.samnye_arr}</span>
+             <span class="leg-sub">삼례 도착</span>
+           </div>`
+        : `<div class="leg right">
+             <span class="leg-label">당일 막차 종료</span>
+             <span class="leg-time" style="color:#b91c1c;">연계없음</span>
+             <span class="leg-sub">22:26 막차</span>
+           </div>`;
+
+      timelineHtml = `
+        <div class="leg">
+          <span class="leg-label">용산 → 익산</span>
+          <span class="leg-time">${item.yongsan}→${item.iksan}</span>
+          <span class="leg-sub">소요 ${item.ktx_dur}</span>
+        </div>
+        <div class="transfer-box ${tClass}">
+          <span class="transfer-title">${tTitle}</span>
+          <span class="transfer-min">${tMin}</span>
+        </div>
+        ${rightHtml}
+      `;
+    } else {
+      const leftHtml = item.prev_train
+        ? `<div class="leg">
+             <span class="leg-label">${item.prev_train}</span>
+             <span class="leg-time">${item.samnye_dep}→${item.iksan_arr}</span>
+             <span class="leg-sub">삼례 출발</span>
+           </div>`
+        : `<div class="leg">
+             <span class="leg-label">삼례 첫차(07:58) 전</span>
+             <span class="leg-time" style="color:#b91c1c;">연계없음</span>
+             <span class="leg-sub">익산 직접탑승</span>
+           </div>`;
+
+      timelineHtml = `
+        ${leftHtml}
+        <div class="transfer-box ${tClass}">
+          <span class="transfer-title">${tTitle}</span>
+          <span class="transfer-min">${tMin}</span>
+        </div>
+        <div class="leg right">
+          <span class="leg-label">익산 → 용산</span>
+          <span class="leg-time">${item.iksan}→${item.yongsan}</span>
+          <span class="leg-sub">소요 ${item.ktx_dur}</span>
+        </div>
+      `;
+    }
+
+    const warnHtml = item.tight_warning
+      ? `<div class="warn-bar">⚠️ ${item.tight_warning} (여유 부족으로 ${isDown ? '다음' : '이전'} 편 안내)</div>`
+      : '';
+
+    let hsHtml = '';
+    if (item.cheonan_stop) {
+      if (item.hs_matches && item.hs_matches.length > 0) {
+        const hasTwo = item.hs_matches.length > 1;
+        const rowsHtml = item.hs_matches.map((h, idx) => {
+          const isTight = h.wait_min <= 10;
+          const diffClass = isTight ? 'tight' : 'ok';
+          const tag = hasTwo ? (idx === 0 ? '1순위 · ' : '2순위 · ') : '';
+          const noteTxt = h.note !== '매일' ? ` (${h.note})` : '';
+          const routeTxt = isDown
+            ? `아산 ${h.asan_dep}→홍성 ${h.hs_arr}`
+            : `홍성 ${h.hs_dep}→아산 ${h.asan_arr}`;
+          return `
+            <div class="hs-row">
+              <div>
+                <span class="hs-train">${tag}${h.train}${noteTxt}</span>
+                <span class="hs-time"> · ${routeTxt}</span>
+              </div>
+              <span class="hs-diff ${diffClass}">${h.wait_min}분 텀</span>
+            </div>
+          `;
+        }).join('');
+        const hsTitle = isDown
+          ? `🚆 아산 → 홍성 최근접 연계 (천안아산 ${item.cheonan} 하차)`
+          : `🚆 홍성 → 아산 최근접 연계 (천안아산 ${item.cheonan} 승차)`;
+        hsHtml = `
+          <div class="hs-box">
+            <div class="hs-header">
+              <span>${hsTitle}</span>
+              ${hasTwo ? '<span class="hs-subnote">10분이내 2편 표시</span>' : ''}
+            </div>
+            ${rowsHtml}
+          </div>
+        `;
+      } else {
+        const hsTitle = isDown
+          ? `🚆 아산 → 홍성 연계 (천안아산 ${item.cheonan} 하차)`
+          : `🚆 홍성 → 아산 연계 (천안아산 ${item.cheonan} 승차)`;
+        const hsEmpty = isDown
+          ? '당일 아산→홍성 막차 종료 (22:06 막차)'
+          : '홍성 첫차(06:00→아산 06:45) 이전 KTX';
+        hsHtml = `
+          <div class="hs-box">
+            <div class="hs-header">
+              <span>${hsTitle}</span>
+            </div>
+            <div class="hs-none">${hsEmpty}</div>
+          </div>
+        `;
+      }
+    }
+
+    return `
+      <div class="card ${cardClass}">
+        <div class="card-top">
+          <div class="train-info">
+            <span class="train-no">${item.train_type} ${item.train_no}</span>
+            <span class="line-tag">${item.line}</span>
+            ${item.seodaejeon_stop ? `<span class="sdj-tag">서대전 ${item.seodaejeon}</span>` : ''}
+            ${item.note !== '매일' ? `<span class="note-tag">${item.note}</span>` : ''}
+          </div>
+          <span class="ca-badge ${badgeClass}">${badgeText}</span>
+        </div>
+        <div class="timeline">
+          ${timelineHtml}
+        </div>
+        ${hsHtml}
+        ${warnHtml}
+      </div>
+    `;
+  }).join('');
+}
+
+document.querySelectorAll('.dir-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.dir-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentDir = btn.dataset.dir;
+    updateDirectionUI();
+    renderCards();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+
+document.querySelectorAll('.pill').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    renderCards();
+  });
+});
+
+document.getElementById('sdjFilter').addEventListener('change', renderCards);
+document.getElementById('dayFilter').addEventListener('change', renderCards);
+document.getElementById('timeFilter').addEventListener('change', renderCards);
+
+updateDirectionUI();
+renderCards();
+</script>
+</body>
+</html>
